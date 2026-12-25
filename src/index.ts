@@ -453,7 +453,7 @@ async function executeGitFresh(
       : [...(options.ignoreGlobFiles ?? [])];
   const protectedMatches = await findMatches(root, patterns, runtime);
 
-  if (options.ignoreEnvFiles) {
+  if (options.ignoreEnvFiles ?? yes) {
     const envFiles = await findMatches(root, ENV_PATTERNS, runtime);
     if (yes || options.dryRun || !runtime.inputIsTTY()) {
       protectedMatches.push(...envFiles);

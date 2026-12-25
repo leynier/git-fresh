@@ -226,6 +226,39 @@ describe("transactional refresh", () => {
     );
   }, 30_000);
 
+  test("yes alone protects ignored environment files", async () => {
+    const repository = await createRepository();
+    await writeFile(join(repository, ".gitignore"), ".env*\ncache.bin\n");
+    await git(repository, "add", ".gitignore");
+    await git(repository, "commit", "--quiet", "--message", "fixtures");
+    await mkdir(join(repository, "app"));
+    await writeFile(join(repository, ".env"), "root\n");
+    await writeFile(join(repository, "app", ".env.local"), "nested\n");
+    await writeFile(join(repository, "cache.bin"), "remove me\n");
+
+    const result = await gitFresh({ cwd: repository, yes: true });
+
+    expect(result.protectedFiles).toEqual([".env", "app/.env.local"]);
+    expect(result.removedFiles).toEqual(["cache.bin"]);
+    expect(await readFile(join(repository, ".env"), "utf8")).toBe("root\n");
+    expect(await readFile(join(repository, "app", ".env.local"), "utf8")).toBe(
+      "nested\n",
+    );
+    expect(await exists(join(repository, "cache.bin"))).toBe(false);
+  }, 30_000);
+
+  test("an explicit ignoreEnvFiles false still removes ignored environment files", async () => {
+    const repository = await createRepository();
+    await writeFile(join(repository, ".gitignore"), ".env\n");
+    await git(repository, "add", ".gitignore");
+    await git(repository, "commit", "--quiet", "--message", "fixtures");
+    await writeFile(join(repository, ".env"), "secret\n");
+
+    await gitFresh({ cwd: repository, yes: true, ignoreEnvFiles: false });
+
+    expect(await exists(join(repository, ".env"))).toBe(false);
+  }, 30_000);
+
   test("handles status output larger than one megabyte without losing untracked files", async () => {
     const repository = await createRepository("git-fresh-large-");
     const suffix = "x".repeat(105);
