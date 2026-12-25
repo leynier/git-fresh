@@ -134,6 +134,8 @@ try {
 }
 ```
 
+With `yes: true`, environment files are protected unless you pass `ignoreEnvFiles: false`.
+
 `gitFresh` returns `completed`, `dry-run`, or `cancelled`, plus the repository root, protected paths, ignored files selected for removal, and the temporary stash OID when one was created.
 
 ## Exit codes
