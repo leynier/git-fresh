@@ -11,9 +11,7 @@
     "stripInternal": true,
     "sourceMap": true,
     "moduleResolution": "NodeNext",
-    "types": ["node"],
-    "resolveJsonModule": true
+    "types": ["node"]
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src/**/*"]
 }
