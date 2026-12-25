@@ -42,11 +42,7 @@ interface StashEntry {
 }
 
 interface GitFreshRuntime {
-  runGit: (
-    cwd: string,
-    args: readonly string[],
-    allowedExitCodes?: readonly number[],
-  ) => Promise<CommandResult>;
+  runGit: (cwd: string, args: readonly string[]) => Promise<CommandResult>;
   lstat: typeof lstat;
   realpath: typeof realpath;
   glob: typeof glob;
@@ -56,23 +52,13 @@ interface GitFreshRuntime {
   outputIsTTY: () => boolean;
 }
 
-const ENV_PATTERNS = [
-  ".env",
-  ".env.*",
-  "*.env",
-  ".*.env",
-  "**/.env",
-  "**/.env.*",
-  "**/.*env",
-  "**/*.env",
-];
+const ENV_PATTERNS = ["**/.env", "**/.env.*", "**/.*env", "**/*.env"];
 
 async function runGit(
   cwd: string,
   args: readonly string[],
-  allowedExitCodes: readonly number[] = [0],
 ): Promise<CommandResult> {
-  return await runCommand("git", args, cwd, allowedExitCodes);
+  return await runCommand("git", args, cwd);
 }
 
 const defaultRuntime: GitFreshRuntime = {
@@ -160,11 +146,7 @@ async function findMatches(
       ignore: [".git", ".git/**", "node_modules/**"],
       platform: process.platform,
     });
-    for (const path of found) {
-      const normalized = normalizeRelativePath(path);
-      if (normalized !== ".git" && !normalized.startsWith(".git/"))
-        matches.add(normalized);
-    }
+    for (const path of found) matches.add(normalizeRelativePath(path));
   }
   return [...matches].sort();
 }
@@ -441,15 +423,6 @@ function printPlan(
     console.log(chalk.gray(`  …and ${protectedFiles.length - 20} more`));
 }
 
-function unchangedResult(
-  outcome: "dry-run" | "cancelled",
-  repositoryRoot: string,
-  protectedFiles: string[],
-  removedFiles: string[],
-): GitFreshResult {
-  return { outcome, repositoryRoot, protectedFiles, removedFiles };
-}
-
 function unexpectedStashDetails(
   stashes: readonly StashEntry[],
 ): string | undefined {
@@ -515,6 +488,7 @@ async function executeGitFresh(
         !isInsideNestedRepository(path, nestedRepositories.all),
     )
     .sort();
+  const plan = { repositoryRoot: root, protectedFiles, removedFiles };
   const initialStatus = await getStatus(root, runtime);
   const changedEntries = splitNull(initialStatus).length;
   const hasStashableChanges = statusPaths(initialStatus).some(
@@ -525,7 +499,7 @@ async function executeGitFresh(
   printPlan(root, changedEntries, removedFiles, protectedFiles);
 
   if (options.dryRun) {
-    return unchangedResult("dry-run", root, protectedFiles, removedFiles);
+    return { outcome: "dry-run", ...plan };
   }
 
   if (!yes) {
@@ -541,7 +515,7 @@ async function executeGitFresh(
     });
     if (!accepted) {
       console.log(chalk.yellow("Cancelled. No files were changed."));
-      return unchangedResult("cancelled", root, protectedFiles, removedFiles);
+      return { outcome: "cancelled", ...plan };
     }
   }
 
@@ -628,13 +602,7 @@ async function executeGitFresh(
   console.log(
     chalk.green.bold("Git working directory refreshed successfully."),
   );
-  return {
-    outcome: "completed",
-    repositoryRoot: root,
-    protectedFiles,
-    removedFiles,
-    stashOid: createdStashOid,
-  };
+  return { outcome: "completed", ...plan, stashOid: createdStashOid };
 }
 
 /** @internal Creates an isolated executor for deterministic adapter tests. */

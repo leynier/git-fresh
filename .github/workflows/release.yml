@@ -66,11 +66,6 @@ jobs:
           else
             echo "npm_exists=false" >> "$GITHUB_OUTPUT"
           fi
-          if git rev-parse --verify --quiet "refs/tags/v$VERSION" >/dev/null; then
-            echo "tag_exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag_exists=false" >> "$GITHUB_OUTPUT"
-          fi
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             echo "release_exists=true" >> "$GITHUB_OUTPUT"
           else

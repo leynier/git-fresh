@@ -18,9 +18,8 @@ const temporaryDirectories: string[] = [];
 async function realRunGit(
   cwd: string,
   args: readonly string[],
-  allowedExitCodes: readonly number[] = [0],
 ): Promise<CommandResult> {
-  return await runCommand("git", args, cwd, allowedExitCodes);
+  return await runCommand("git", args, cwd);
 }
 
 function commandResult(stdout = ""): CommandResult {
@@ -169,7 +168,7 @@ describe("injected safety failures", () => {
         pattern === "**/.git"
           ? ["nested/.git"]
           : await fileGlob(pattern, options)) as typeof fileGlob,
-      runGit: async (cwd, args, allowedExitCodes) => {
+      runGit: async (cwd, args) => {
         if (
           basename(cwd) === "nested" &&
           args[0] === "rev-parse" &&
@@ -178,7 +177,7 @@ describe("injected safety failures", () => {
           nestedRepositoryChecked = true;
           throw new GitFreshError("GIT_COMMAND_FAILED", "not a repository");
         }
-        return await realRunGit(cwd, args, allowedExitCodes);
+        return await realRunGit(cwd, args);
       },
     });
 
@@ -257,9 +256,9 @@ describe("transaction recovery failures", () => {
     const repository = await createRepository();
     await writeFile(join(repository, "untracked.txt"), "change\n");
     const execute = createGitFresh({
-      runGit: async (cwd, args, allowedExitCodes) => {
+      runGit: async (cwd, args) => {
         if (args[0] === "stash" && args[1] === "push") return commandResult();
-        return await realRunGit(cwd, args, allowedExitCodes);
+        return await realRunGit(cwd, args);
       },
     });
 
@@ -274,7 +273,7 @@ describe("transaction recovery failures", () => {
     await writeFile(join(repository, "untracked.txt"), "change\n");
     let stashListCalls = 0;
     const execute = createGitFresh({
-      runGit: async (cwd, args, allowedExitCodes) => {
+      runGit: async (cwd, args) => {
         if (args[0] === "stash" && args[1] === "push") return commandResult();
         if (args[0] === "stash" && args[1] === "list") {
           stashListCalls += 1;
@@ -284,7 +283,7 @@ describe("transaction recovery failures", () => {
             );
           }
         }
-        return await realRunGit(cwd, args, allowedExitCodes);
+        return await realRunGit(cwd, args);
       },
     });
 
@@ -300,7 +299,7 @@ describe("transaction recovery failures", () => {
     const repository = await createRepository();
     await writeFile(join(repository, "untracked.txt"), "change\n");
     const execute = createGitFresh({
-      runGit: async (cwd, args, allowedExitCodes) => {
+      runGit: async (cwd, args) => {
         if (args[0] === "stash" && args[1] === "apply") {
           throw new GitFreshError(
             "GIT_COMMAND_FAILED",
@@ -308,7 +307,7 @@ describe("transaction recovery failures", () => {
             "conflict",
           );
         }
-        return await realRunGit(cwd, args, allowedExitCodes);
+        return await realRunGit(cwd, args);
       },
     });
 
@@ -318,6 +317,14 @@ describe("transaction recovery failures", () => {
     );
 
     expect(error.details).toBe("conflict");
+    const stashes = await realRunGit(repository, [
+      "stash",
+      "list",
+      "--format=%H",
+    ]);
+    const oid = stashes.stdout.toString("utf8").trim();
+    expect(oid).not.toBe("");
+    expect(error.message).toContain(oid);
   });
 
   test("reports a stash that disappears before it can be dropped", async () => {
@@ -325,12 +332,12 @@ describe("transaction recovery failures", () => {
     await writeFile(join(repository, "untracked.txt"), "change\n");
     let stashListCalls = 0;
     const execute = createGitFresh({
-      runGit: async (cwd, args, allowedExitCodes) => {
+      runGit: async (cwd, args) => {
         if (args[0] === "stash" && args[1] === "list") {
           stashListCalls += 1;
           if (stashListCalls === 3) return commandResult();
         }
-        return await realRunGit(cwd, args, allowedExitCodes);
+        return await realRunGit(cwd, args);
       },
     });
 
@@ -345,12 +352,12 @@ describe("transaction recovery failures", () => {
     await writeFile(join(repository, "untracked.txt"), "change\n");
     let statusCalls = 0;
     const execute = createGitFresh({
-      runGit: async (cwd, args, allowedExitCodes) => {
+      runGit: async (cwd, args) => {
         if (args[0] === "status") {
           statusCalls += 1;
           if (statusCalls === 2) return commandResult("?? different.txt\0");
         }
-        return await realRunGit(cwd, args, allowedExitCodes);
+        return await realRunGit(cwd, args);
       },
     });
 
@@ -364,11 +371,11 @@ describe("transaction recovery failures", () => {
     const repository = await createRepository();
     await writeFile(join(repository, "untracked.txt"), "change\n");
     const execute = createGitFresh({
-      runGit: async (cwd, args, allowedExitCodes) => {
+      runGit: async (cwd, args) => {
         if (args[0] === "clean" && args[1] === "-fdx") {
           throw new GitFreshError("GIT_COMMAND_FAILED", "cleanup failed");
         }
-        return await realRunGit(cwd, args, allowedExitCodes);
+        return await realRunGit(cwd, args);
       },
     });
 
@@ -387,14 +394,14 @@ describe("transaction recovery failures", () => {
     const repository = await createRepository();
     await writeFile(join(repository, "untracked.txt"), "change\n");
     const execute = createGitFresh({
-      runGit: async (cwd, args, allowedExitCodes) => {
+      runGit: async (cwd, args) => {
         if (args[0] === "clean" && args[1] === "-fdx") {
           throw new GitFreshError("GIT_COMMAND_FAILED", "cleanup failed");
         }
         if (args[0] === "stash" && args[1] === "apply") {
           throw new Error("recovery failed");
         }
-        return await realRunGit(cwd, args, allowedExitCodes);
+        return await realRunGit(cwd, args);
       },
     });
 

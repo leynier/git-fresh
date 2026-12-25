@@ -97,8 +97,7 @@ async function expectGitFreshError(
 afterEach(async () => {
   const completedTestDirectories = temporaryDirectories.splice(0).reverse();
   for (const directory of completedTestDirectories) {
-    if (directory.startsWith(tmpdir()))
-      await rm(directory, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true });
   }
 }, 120_000);
 
