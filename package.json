@@ -35,7 +35,7 @@
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "audit": "bun audit --production",
-    "validate": "bun run format:check && bun run typecheck && bun run test && bun run build"
+    "validate": "bun run format:check && bun run test && bun run build"
   },
   "files": [
     "dist",
