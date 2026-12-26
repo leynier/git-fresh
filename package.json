@@ -32,8 +32,8 @@
     "test": "bun test",
     "test:coverage": "bun test --coverage",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
     "audit": "bun audit --production",
     "validate": "bun run format:check && bun run typecheck && bun run test && bun run build"
   },
@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.7",
-    "prettier": "^3.9.6",
+    "oxfmt": "^0.84.0",
     "typescript": "7.0.2"
   },
   "dependencies": {
