@@ -46,17 +46,17 @@
     "node": ">=22.13.0"
   },
   "devDependencies": {
-    "@types/node": "26.6.7",
+    "@types/node": "26.6.12",
     "oxfmt": "^0.84.0",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "dependencies": {
-    "@inquirer/checkbox": "^5.2.1",
-    "@inquirer/confirm": "^6.1.1",
-    "@inquirer/select": "^5.2.1",
+    "@inquirer/checkbox": "^7.1.0",
+    "@inquirer/confirm": "^8.0.3",
+    "@inquirer/select": "^7.1.0",
     "chalk": "^6.0.0",
     "commander": "^15.0.0",
-    "glob": "^14.0.6"
+    "glob": "^15.0.14"
   },
   "packageManager": "bun@1.3.14",
   "repository": {
